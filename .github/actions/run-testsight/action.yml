@@ -1,0 +1,53 @@
+name: Run Testsight
+description: Install the Testsight client and run the demo-shop test project against a base URL.
+
+inputs:
+  api-key:
+    description: Testsight tenant API key
+    required: true
+  base-url:
+    description: Base URL of the deployment to test
+    required: true
+  project-dir:
+    description: Path to the Testsight project directory
+    required: false
+    default: tests/e2e
+  project-name:
+    description: Testsight project name
+    required: true
+  save-on-pass:
+    description: Update the saved test with the payload when it passes
+    required: false
+    default: "false"
+  test-id:
+    description: Saved test id to update when save-on-pass is true
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install the Testsight client
+      shell: bash
+      run: python3 -m pip install --quiet --extra-index-url https://testsight.dev/simple/ testsight-ci
+
+    - name: Run Testsight
+      shell: bash
+      env:
+        TESTSIGHT_API_KEY: ${{ inputs.api-key }}
+        TESTSIGHT_PROJECT_DIR: ${{ inputs.project-dir }}
+        TESTSIGHT_BASE_URL: ${{ inputs.base-url }}
+        TESTSIGHT_PROJECT_NAME: ${{ inputs.project-name }}
+        SAVE_ON_PASS: ${{ inputs.save-on-pass }}
+        TEST_ID: ${{ inputs.test-id }}
+      run: |
+        set -euo pipefail
+        args=()
+        if [ "$SAVE_ON_PASS" = "true" ]; then
+          if [ -z "$TEST_ID" ]; then
+            echo "error: test-id is required when save-on-pass is true" >&2
+            exit 1
+          fi
+          args+=(--save-on-pass --test-id "$TEST_ID")
+        fi
+        testsight-ci run "${args[@]}"

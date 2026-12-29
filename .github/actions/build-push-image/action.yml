@@ -1,0 +1,50 @@
+name: Build and push image
+description: Build the demo-shop image and push it to GHCR with an immutable commit tag.
+
+inputs:
+  image:
+    description: Image repository without a tag
+    required: true
+  tag:
+    description: Image tag to build and push
+    required: true
+  revision:
+    description: Full source revision stored in the OCI revision label
+    required: true
+  registry:
+    description: Container registry hostname
+    required: false
+    default: ghcr.io
+  username:
+    description: Registry username
+    required: true
+  password:
+    description: Registry password or token
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Log in to the registry
+      shell: bash
+      env:
+        REGISTRY: ${{ inputs.registry }}
+        USERNAME: ${{ inputs.username }}
+        PASSWORD: ${{ inputs.password }}
+      run: echo "$PASSWORD" | docker login "$REGISTRY" -u "$USERNAME" --password-stdin
+
+    - name: Build and push
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}:${{ inputs.tag }}
+        VERSION: ${{ inputs.tag }}
+        REVISION: ${{ inputs.revision }}
+      run: |
+        set -euo pipefail
+        if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+          echo "image $IMAGE already exists; reusing"
+        else
+          docker build --label "org.opencontainers.image.revision=$REVISION" \
+            --build-arg VERSION="$VERSION" -t "$IMAGE" .
+          docker push "$IMAGE"
+        fi

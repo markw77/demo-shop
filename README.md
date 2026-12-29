@@ -14,6 +14,8 @@ https://demo-shop-staging.testsight.dev before merge.
   are deployment pointers updated by CI; Argo CD syncs them into the `demo-shop-staging` and
   `demo-shop-system` namespaces.
 - `deploy/argocd/apps/` — Argo CD Applications synced by the `demo-shop-root` Application.
+- `.github/actions/` — local composite actions shared by the staging and production workflows
+  (image build/push, Kustomize tag update, rollout wait, Testsight run).
 - `tests/e2e/demo-shop.spec.js` — Playwright tests (CommonJS, reads `BASE_URL`).
 
 ## Local build and run

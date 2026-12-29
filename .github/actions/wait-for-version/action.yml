@@ -1,0 +1,41 @@
+name: Wait for deployed version
+description: Poll a URL until version.txt reports the expected image tag.
+
+inputs:
+  url:
+    description: Base URL of the deployment
+    required: true
+  expected-tag:
+    description: Expected content of /version.txt
+    required: true
+  attempts:
+    description: Maximum number of polls
+    required: false
+    default: "90"
+  interval-seconds:
+    description: Seconds to sleep between polls
+    required: false
+    default: "5"
+
+runs:
+  using: composite
+  steps:
+    - name: Poll version.txt
+      shell: bash
+      env:
+        URL: ${{ inputs.url }}
+        EXPECTED: ${{ inputs.expected-tag }}
+        ATTEMPTS: ${{ inputs.attempts }}
+        INTERVAL: ${{ inputs.interval-seconds }}
+      run: |
+        set -euo pipefail
+        for _ in $(seq 1 "$ATTEMPTS"); do
+          actual="$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "${URL%/}/version.txt" 2>/dev/null | tr -d '\r\n' || true)"
+          if [ "$actual" = "$EXPECTED" ]; then
+            echo "deployed version is $EXPECTED"
+            exit 0
+          fi
+          sleep "$INTERVAL"
+        done
+        echo "error: $URL did not serve $EXPECTED after $((ATTEMPTS * INTERVAL))s" >&2
+        exit 1

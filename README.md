@@ -35,7 +35,11 @@ tag is a manual change and Argo CD deploys it.
 `.github/workflows/ci.yml` runs `testsight-ci` in inline project mode against the live deployed site
 (`TESTSIGHT_PROJECT_DIR=tests/e2e`, `TESTSIGHT_BASE_URL=https://demo-shop.testsight.dev`) using the
 default hosted controller/collector URLs. It needs the `TESTSIGHT_API_KEY` repository secret (a `ts_...`
-tenant key); saving a test is optional in inline mode because the repo is the source of truth.
+tenant key) and the `TESTSIGHT_TEST_ID` repository variable pointing at a saved test.
+
+On a passing run, `testsight-ci run --save-on-pass --test-id "$TESTSIGHT_TEST_ID"` updates that saved
+test in place, so the latest CI-verified payload can be rerun from the dashboard without creating
+duplicates. Failed runs leave the saved test unchanged.
 
 Because the tests target the live deployment, a push verifies the currently deployed image, not the image
 built from that commit. The workflow turns green after the image tag is bumped in `markw77/testsight` and

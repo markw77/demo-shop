@@ -25,11 +25,12 @@ jobs:
 
       # This workflow targets the live deployed site, not the image built from
       # this commit. A new image is only verified here after the tag is bumped
-      # in markw77/testsight and Argo CD syncs the deployment.
+      # in markw77/testsight and Argo CD syncs the deployment. On a passing run,
+      # --save-on-pass updates the saved test that can be rerun from the dashboard.
       - name: Run Testsight
         env:
           TESTSIGHT_API_KEY: ${{ secrets.TESTSIGHT_API_KEY }}
           TESTSIGHT_PROJECT_DIR: tests/e2e
           TESTSIGHT_BASE_URL: https://demo-shop.testsight.dev
           TESTSIGHT_PROJECT_NAME: demo-shop
-        run: testsight-ci run
+        run: testsight-ci run --save-on-pass --test-id "${{ vars.TESTSIGHT_TEST_ID }}"

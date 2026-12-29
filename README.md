@@ -1,7 +1,8 @@
 # demo-shop
 
 Static demo shop (catalog, cart, checkout, fake login) used for Testsight automation demos, served at
-https://demo-shop.testsight.dev.
+https://demo-shop.testsight.dev. Pull requests are previewed at
+https://demo-shop-staging.testsight.dev before merge.
 
 ## Structure
 
@@ -9,7 +10,11 @@ https://demo-shop.testsight.dev.
 - `scripts/stamp-assets.py` — copies `site/` to an output dir and adds `?v=<sha256[:10]>` cache-busting
   stamps to asset references in HTML. Run during every image build.
 - `nginx/default.conf` — nginx server config baked into the image (no-cache HTML, immutable assets).
-- `tests/e2e/demo-shop.spec.js` — Playwright tests (CommonJS, reads `BASE_URL`, defaults to the live site).
+- `deploy/k8s/` — Kustomize base and `staging` / `prod` overlays. The `staging` and `prod` Git branches
+  are deployment pointers updated by CI; Argo CD syncs them into the `demo-shop-staging` and
+  `demo-shop-system` namespaces.
+- `deploy/argocd/apps/` — Argo CD Applications synced by the `demo-shop-root` Application.
+- `tests/e2e/demo-shop.spec.js` — Playwright tests (CommonJS, reads `BASE_URL`).
 
 ## Local build and run
 
@@ -18,36 +23,37 @@ docker build -t demo-shop-dev .
 docker run --rm -p 8090:8080 demo-shop-dev
 ```
 
-Then open http://localhost:8090/. Verify the stamped HTML with:
+Then open http://localhost:8090/. Verify the stamped HTML and build version with:
 
 ```bash
 docker run --rm demo-shop-dev cat /usr/share/nginx/html/index.html
+curl -fsS http://localhost:8090/version.txt
 ```
 
-## Deployment
+## Deployment flow
 
-CI builds and pushes `ghcr.io/markw77/demo-shop:<12-char-sha>` on every push to `main` (no `:latest`).
-`markw77/testsight` pins the image tag in `deploy/argocd/apps/demo-shop/deployment.yaml`; bumping that
-tag is a manual change and Argo CD deploys it.
+The image is built and pushed to `ghcr.io/markw77/demo-shop:<12-char-sha>`; the tag is immutable per
+commit and the build version is served at `/version.txt` so CI can wait for the rollout to finish.
 
-## Testsight CI
+1. **PR → staging** (`.github/workflows/ci.yml`): builds the PR head image, force-updates the
+   `staging` branch with the staging overlay pinned to that image, waits for
+   `https://demo-shop-staging.testsight.dev/version.txt` to match, then runs `testsight-ci run` in
+   inline project mode against staging. No saved test is written from a PR.
+2. **Merge → production** (`.github/workflows/release.yml`): builds/reuses the main commit image,
+   merges main into the `prod` branch with the production overlay pinned to that image, waits for
+   `https://demo-shop.testsight.dev/version.txt` to match, then runs
+   `testsight-ci run --save-on-pass --test-id "$TESTSIGHT_TEST_ID"` against production. Only a
+   passing production run updates the saved test.
 
-`.github/workflows/ci.yml` runs `testsight-ci` in inline project mode against the live deployed site
-(`TESTSIGHT_PROJECT_DIR=tests/e2e`, `TESTSIGHT_BASE_URL=https://demo-shop.testsight.dev`) using the
-default hosted controller/collector URLs. It needs the `TESTSIGHT_API_KEY` repository secret (a `ts_...`
-tenant key) and the `TESTSIGHT_TEST_ID` repository variable pointing at a saved test.
+Rollback is a Git revert on the `prod` branch (or an Argo CD rollback); Argo CD reconciles the
+previous image.
 
-On a passing run, `testsight-ci run --save-on-pass --test-id "$TESTSIGHT_TEST_ID"` updates that saved
-test in place, so the latest CI-verified payload can be rerun from the dashboard without creating
-duplicates. Failed runs leave the saved test unchanged.
+## Testsight CI setup
 
-Because the tests target the live deployment, a push verifies the currently deployed image, not the image
-built from that commit. The workflow turns green after the image tag is bumped in `markw77/testsight` and
-Argo CD syncs.
+Repository secrets and variables:
 
-Run locally without the workflow:
+- `TESTSIGHT_API_KEY` — `ts_...` tenant key.
+- `TESTSIGHT_TEST_ID` (variable) — saved test updated on a passing production run.
 
-```bash
-TESTSIGHT_API_KEY=ts_... TESTSIGHT_PROJECT_DIR=tests/e2e \
-  TESTSIGHT_BASE_URL=https://demo-shop.testsight.dev testsight-ci run
-```
+The staging run uses inline project mode so the PR's test changes are exercised; the saved test keeps
+the production base URL and is only updated from `main`.

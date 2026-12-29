@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-shop-prod
+  namespace: argocd
+spec:
+  project: demo-shop
+  source:
+    repoURL: git@github.com:markw77/demo-shop.git
+    targetRevision: prod
+    path: deploy/k8s/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo-shop-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false

@@ -116,5 +116,4 @@ jobs:
           TESTSIGHT_PROJECT_DIR: tests/e2e
           TESTSIGHT_BASE_URL: https://demo-shop.testsight.dev
           TESTSIGHT_PROJECT_NAME: demo-shop
-          TESTSIGHT_TEST_ID: ${{ vars.TESTSIGHT_TEST_ID }}
-        run: testsight-ci run --save-on-pass --test-id "$TESTSIGHT_TEST_ID"
+        run: testsight-ci run --save-on-pass --test-id "${{ vars.TESTSIGHT_TEST_ID }}"

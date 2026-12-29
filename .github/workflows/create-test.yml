@@ -1,0 +1,22 @@
+name: Create saved test
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the Testsight client
+        run: python3 -m pip install --quiet --extra-index-url https://testsight.dev/simple/ testsight-ci
+      - name: Save Testsight test
+        env:
+          TESTSIGHT_API_KEY: ${{ secrets.TESTSIGHT_API_KEY }}
+          TESTSIGHT_PROJECT_DIR: tests/e2e
+          TESTSIGHT_BASE_URL: https://demo-shop.testsight.dev
+          TESTSIGHT_PROJECT_NAME: demo-shop
+        run: testsight-ci save

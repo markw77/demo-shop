@@ -1,0 +1,120 @@
+name: Release
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: demo-shop-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    name: Production (deploy + Testsight)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://demo-shop.testsight.dev
+    env:
+      PROD_URL: https://demo-shop.testsight.dev
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve image tag
+        id: image
+        run: |
+          set -euo pipefail
+          echo "tag=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+
+      - name: Build and push production image
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/demo-shop:${{ steps.image.outputs.tag }}
+          VERSION: ${{ steps.image.outputs.tag }}
+          REVISION: ${{ steps.image.outputs.revision }}
+        run: |
+          set -euo pipefail
+          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+            echo "image $IMAGE already exists; reusing"
+          else
+            docker build --label "org.opencontainers.image.revision=$REVISION" \
+              --build-arg VERSION="$VERSION" -t "$IMAGE" .
+            docker push "$IMAGE"
+          fi
+
+      - name: Point production branch at image
+        env:
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if git ls-remote --exit-code --heads origin prod >/dev/null 2>&1; then
+            git fetch --no-tags origin prod:refs/remotes/origin/prod
+            git checkout -B prod origin/prod
+            git merge --no-edit origin/main
+          else
+            git checkout -B prod origin/main
+          fi
+          python3 - <<'PY'
+          import os, pathlib, re
+          path = pathlib.Path("deploy/k8s/overlays/prod/kustomization.yaml")
+          text = path.read_text(encoding="utf-8")
+          updated, count = re.subn(
+              r"(?m)^(\s*newTag:\s*).*$",
+              rf"\g<1>{os.environ['TAG']}",
+              text,
+          )
+          if count != 1:
+              raise SystemExit(f"expected one newTag in {path}, found {count}")
+          path.write_text(updated, encoding="utf-8")
+          PY
+          git add deploy/k8s/overlays/prod/kustomization.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "deploy(prod): ${TAG}"
+          fi
+          git push origin HEAD:refs/heads/prod
+
+      - name: Wait for production to serve this image
+        env:
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 90); do
+            actual="$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "$PROD_URL/version.txt" 2>/dev/null | tr -d '\r\n' || true)"
+            if [ "$actual" = "$TAG" ]; then
+              echo "production is serving $TAG"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "error: production did not serve $TAG within 450s" >&2
+          exit 1
+
+      - name: Install the Testsight client
+        run: python3 -m pip install --quiet --extra-index-url https://testsight.dev/simple/ testsight-ci
+
+      - name: Run Testsight against production and update the saved test
+        env:
+          TESTSIGHT_API_KEY: ${{ secrets.TESTSIGHT_API_KEY }}
+          TESTSIGHT_PROJECT_DIR: tests/e2e
+          TESTSIGHT_BASE_URL: https://demo-shop.testsight.dev
+          TESTSIGHT_PROJECT_NAME: demo-shop
+          TESTSIGHT_TEST_ID: ${{ vars.TESTSIGHT_TEST_ID }}
+        run: testsight-ci run --save-on-pass --test-id "$TESTSIGHT_TEST_ID"

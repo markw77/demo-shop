@@ -1,36 +1,117 @@
 name: Testsight CI
 
 "on":
-  push:
-    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  packages: write
 
 concurrency:
-  group: testsight-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: demo-shop-staging
+  cancel-in-progress: true
 
 jobs:
-  test:
+  staging:
+    name: Staging (deploy + Testsight)
+    # Public repo: never run a fork PR on a job that has write permissions or
+    # secrets. Same-repo PRs and workflow_dispatch deploy the PR branch to the
+    # shared staging slot.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    environment:
+      name: staging
+      url: https://demo-shop-staging.testsight.dev
+    env:
+      STAGING_URL: https://demo-shop-staging.testsight.dev
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Resolve image tag
+        id: image
+        env:
+          REF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          echo "tag=${REF_SHA:0:12}" >> "$GITHUB_OUTPUT"
+          echo "revision=${REF_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+
+      - name: Build and push staging image
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/demo-shop:${{ steps.image.outputs.tag }}
+          VERSION: ${{ steps.image.outputs.tag }}
+          REVISION: ${{ steps.image.outputs.revision }}
+        run: |
+          set -euo pipefail
+          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+            echo "image $IMAGE already exists; reusing"
+          else
+            docker build --label "org.opencontainers.image.revision=$REVISION" \
+              --build-arg VERSION="$VERSION" -t "$IMAGE" .
+            docker push "$IMAGE"
+          fi
+
+      - name: Point staging branch at image
+        env:
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - <<'PY'
+          import os, pathlib, re
+          path = pathlib.Path("deploy/k8s/overlays/staging/kustomization.yaml")
+          text = path.read_text(encoding="utf-8")
+          updated, count = re.subn(
+              r"(?m)^(\s*newTag:\s*).*$",
+              rf"\g<1>{os.environ['TAG']}",
+              text,
+          )
+          if count != 1:
+              raise SystemExit(f"expected one newTag in {path}, found {count}")
+          path.write_text(updated, encoding="utf-8")
+          PY
+          git add deploy/k8s/overlays/staging/kustomization.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "deploy(staging): ${TAG}"
+          fi
+          git push --force origin HEAD:refs/heads/staging
+
+      - name: Wait for staging to serve this image
+        env:
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 90); do
+            actual="$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "$STAGING_URL/version.txt" 2>/dev/null | tr -d '\r\n' || true)"
+            if [ "$actual" = "$TAG" ]; then
+              echo "staging is serving $TAG"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "error: staging did not serve $TAG within 450s" >&2
+          exit 1
 
       - name: Install the Testsight client
         run: python3 -m pip install --quiet --extra-index-url https://testsight.dev/simple/ testsight-ci
 
-      # This workflow targets the live deployed site, not the image built from
-      # this commit. A new image is only verified here after the tag is bumped
-      # in markw77/testsight and Argo CD syncs the deployment. On a passing run,
-      # --save-on-pass updates the saved test that can be rerun from the dashboard.
-      - name: Run Testsight
+      - name: Run Testsight against staging
         env:
           TESTSIGHT_API_KEY: ${{ secrets.TESTSIGHT_API_KEY }}
           TESTSIGHT_PROJECT_DIR: tests/e2e
-          TESTSIGHT_BASE_URL: https://demo-shop.testsight.dev
-          TESTSIGHT_PROJECT_NAME: demo-shop
-        run: testsight-ci run --save-on-pass --test-id "${{ vars.TESTSIGHT_TEST_ID }}"
+          TESTSIGHT_BASE_URL: https://demo-shop-staging.testsight.dev
+          TESTSIGHT_PROJECT_NAME: demo-shop-staging
+        run: testsight-ci run

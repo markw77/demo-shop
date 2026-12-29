@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: demo-shop-system
+
+resources:
+  - ../../base
+
+images:
+  - name: ghcr.io/markw77/demo-shop
+    newTag: de1f77b54d15

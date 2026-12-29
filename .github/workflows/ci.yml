@@ -43,75 +43,34 @@ jobs:
           echo "tag=${REF_SHA:0:12}" >> "$GITHUB_OUTPUT"
           echo "revision=${REF_SHA}" >> "$GITHUB_OUTPUT"
 
-      - name: Log in to GHCR
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
-
       - name: Build and push staging image
-        env:
-          IMAGE: ghcr.io/${{ github.repository_owner }}/demo-shop:${{ steps.image.outputs.tag }}
-          VERSION: ${{ steps.image.outputs.tag }}
-          REVISION: ${{ steps.image.outputs.revision }}
-        run: |
-          set -euo pipefail
-          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
-            echo "image $IMAGE already exists; reusing"
-          else
-            docker build --label "org.opencontainers.image.revision=$REVISION" \
-              --build-arg VERSION="$VERSION" -t "$IMAGE" .
-            docker push "$IMAGE"
-          fi
+        uses: ./.github/actions/build-push-image
+        with:
+          image: ghcr.io/${{ github.repository_owner }}/demo-shop
+          tag: ${{ steps.image.outputs.tag }}
+          revision: ${{ steps.image.outputs.revision }}
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Point staging branch at image
-        env:
-          TAG: ${{ steps.image.outputs.tag }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 - <<'PY'
-          import os, pathlib, re
-          path = pathlib.Path("deploy/k8s/overlays/staging/kustomization.yaml")
-          text = path.read_text(encoding="utf-8")
-          updated, count = re.subn(
-              r"(?m)^(\s*newTag:\s*).*$",
-              rf"\g<1>{os.environ['TAG']}",
-              text,
-          )
-          if count != 1:
-              raise SystemExit(f"expected one newTag in {path}, found {count}")
-          path.write_text(updated, encoding="utf-8")
-          PY
-          git add deploy/k8s/overlays/staging/kustomization.yaml
-          if ! git diff --cached --quiet; then
-            git commit -m "deploy(staging): ${TAG}"
-          fi
-          git push --force origin HEAD:refs/heads/staging
+        uses: ./.github/actions/set-overlay-tag
+        with:
+          overlay: deploy/k8s/overlays/staging/kustomization.yaml
+          tag: ${{ steps.image.outputs.tag }}
+          commit-message: "deploy(staging): ${{ steps.image.outputs.tag }}"
+
+      - name: Push staging branch
+        run: git push --force origin HEAD:refs/heads/staging
 
       - name: Wait for staging to serve this image
-        env:
-          TAG: ${{ steps.image.outputs.tag }}
-        run: |
-          set -euo pipefail
-          for _ in $(seq 1 90); do
-            actual="$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "$STAGING_URL/version.txt" 2>/dev/null | tr -d '\r\n' || true)"
-            if [ "$actual" = "$TAG" ]; then
-              echo "staging is serving $TAG"
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "error: staging did not serve $TAG within 450s" >&2
-          exit 1
-
-      - name: Install the Testsight client
-        run: python3 -m pip install --quiet --extra-index-url https://testsight.dev/simple/ testsight-ci
+        uses: ./.github/actions/wait-for-version
+        with:
+          url: ${{ env.STAGING_URL }}
+          expected-tag: ${{ steps.image.outputs.tag }}
 
       - name: Run Testsight against staging
-        env:
-          TESTSIGHT_API_KEY: ${{ secrets.TESTSIGHT_API_KEY }}
-          TESTSIGHT_PROJECT_DIR: tests/e2e
-          TESTSIGHT_BASE_URL: https://demo-shop-staging.testsight.dev
-          TESTSIGHT_PROJECT_NAME: demo-shop-staging
-        run: testsight-ci run
+        uses: ./.github/actions/run-testsight
+        with:
+          api-key: ${{ secrets.TESTSIGHT_API_KEY }}
+          base-url: https://demo-shop-staging.testsight.dev
+          project-name: demo-shop-staging

@@ -1,0 +1,46 @@
+name: Set Kustomize overlay image tag
+description: Update the single newTag in a Kustomize overlay and commit it when changed.
+
+inputs:
+  overlay:
+    description: Path to the kustomization.yaml to update
+    required: true
+  tag:
+    description: Image tag to write into newTag
+    required: true
+  commit-message:
+    description: Commit message used when the overlay changes
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Update overlay and commit
+      shell: bash
+      env:
+        OVERLAY: ${{ inputs.overlay }}
+        TAG: ${{ inputs.tag }}
+        COMMIT_MESSAGE: ${{ inputs.commit-message }}
+      run: |
+        set -euo pipefail
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        python3 - <<'PY'
+        import os, pathlib, re
+        path = pathlib.Path(os.environ["OVERLAY"])
+        text = path.read_text(encoding="utf-8")
+        updated, count = re.subn(
+            r"(?m)^(\s*newTag:\s*).*$",
+            rf"\g<1>{os.environ['TAG']}",
+            text,
+        )
+        if count != 1:
+            raise SystemExit(f"expected one newTag in {path}, found {count}")
+        path.write_text(updated, encoding="utf-8")
+        PY
+        if git diff --quiet -- "$OVERLAY"; then
+          echo "no overlay change for $OVERLAY"
+        else
+          git add "$OVERLAY"
+          git commit -m "$COMMIT_MESSAGE"
+        fi

@@ -1,0 +1,31 @@
+name: Build image
+
+"on":
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+
+      - name: Build and push image
+        run: |
+          set -euo pipefail
+          tag="ghcr.io/${{ github.repository_owner }}/demo-shop:${GITHUB_SHA::12}"
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$tag" .
+          docker push "$tag"

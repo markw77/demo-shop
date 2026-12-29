@@ -1,0 +1,35 @@
+name: Testsight CI
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testsight-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Testsight client
+        run: python3 -m pip install --quiet --extra-index-url https://testsight.dev/simple/ testsight-ci
+
+      # This workflow targets the live deployed site, not the image built from
+      # this commit. A new image is only verified here after the tag is bumped
+      # in markw77/testsight and Argo CD syncs the deployment.
+      - name: Run Testsight
+        env:
+          TESTSIGHT_API_KEY: ${{ secrets.TESTSIGHT_API_KEY }}
+          TESTSIGHT_PROJECT_DIR: tests/e2e
+          TESTSIGHT_BASE_URL: https://demo-shop.testsight.dev
+          TESTSIGHT_PROJECT_NAME: demo-shop
+        run: testsight-ci run

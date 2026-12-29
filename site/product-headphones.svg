@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Noise-cancelling headphones">
+  <defs>
+    <linearGradient id="fbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf5ff"/>
+      <stop offset="1" stop-color="#ecfeff"/>
+    </linearGradient>
+    <linearGradient id="facc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#fbg)"/>
+  <circle cx="64" cy="40" r="42" fill="#ddd6fe" opacity="0.5"/>
+  <circle cx="266" cy="146" r="42" fill="#bae6fd" opacity="0.5"/>
+  <ellipse cx="160" cy="164" rx="84" ry="9" fill="#0c1226" opacity="0.13"/>
+  <path d="M84 108 C84 42 236 42 236 108" fill="none" stroke="#111a3a" stroke-width="17" stroke-linecap="round"/>
+  <path d="M100 104 C100 58 220 58 220 104" fill="none" stroke="url(#facc)" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+  <rect x="60" y="92" width="48" height="70" rx="24" fill="#111a3a"/>
+  <rect x="212" y="92" width="48" height="70" rx="24" fill="#111a3a"/>
+  <rect x="72" y="104" width="24" height="46" rx="12" fill="url(#facc)"/>
+  <rect x="224" y="104" width="24" height="46" rx="12" fill="url(#facc)"/>
+  <circle cx="84" cy="127" r="4" fill="#ffffff" opacity="0.8"/>
+  <circle cx="236" cy="127" r="4" fill="#ffffff" opacity="0.8"/>
+</svg>

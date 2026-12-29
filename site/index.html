@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Testsight Demo Shop</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=218acf3858">
+  <link rel="stylesheet" href="/styles.css?v=a868990747">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand" data-testid="brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" width="30" height="30" role="img" aria-label="Testsight">
+          <defs>
+            <linearGradient id="dsh-g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#4f46e5"/>
+              <stop offset="0.55" stop-color="#6d5efc"/>
+              <stop offset="1" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+          <rect width="48" height="48" rx="13" fill="url(#dsh-g)"/>
+          <rect x="12" y="11" width="24" height="5.5" rx="1.6" fill="#ffffff"/>
+          <rect x="20.5" y="11" width="7" height="26" rx="1.6" fill="#ffffff"/>
+          <circle cx="37.5" cy="37.5" r="5.4" fill="#ffffff"/>
+          <circle cx="37.5" cy="37.5" r="2.4" fill="#4f46e5"/>
+        </svg>
+        <span>Testsight <span class="brand-sub">Demo Shop</span></span>
+      </div>
+      <nav class="tabs" data-testid="tab-nav">
+        <a href="#/catalog" class="tab" data-testid="tab-catalog" data-tab="catalog">Catalog</a>
+        <a href="#/cart" class="tab" data-testid="tab-cart" data-tab="cart">Cart <span class="cart-badge" data-testid="cart-count">0</span></a>
+        <a href="#/checkout" class="tab" data-testid="tab-checkout" data-tab="checkout">Checkout</a>
+        <a href="#/account" class="tab" data-testid="tab-account" data-tab="account">Account</a>
+      </nav>
+      <button class="theme-toggle" id="theme-toggle" data-testid="theme-toggle" type="button" aria-label="Toggle colour theme" title="Toggle light/dark">Dark</button>
+    </div>
+  </header>
+  <main>
+    <section id="view-catalog" class="view" data-testid="view-catalog">
+      <h1>Catalog</h1>
+      <p class="lead">Six demo products — search, filter, add to cart, apply a promo code, or place a test order.</p>
+      <div class="catalog-toolbar" data-testid="catalog-toolbar">
+        <input id="catalog-search" class="search-input" data-testid="catalog-search" type="search"
+          placeholder="Search products… (press /)" aria-label="Search products" autocomplete="off" spellcheck="false">
+        <select id="catalog-sort" data-testid="catalog-sort" aria-label="Sort products">
+          <option value="featured">Featured</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+          <option value="rating">Top rated</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </div>
+      <div id="category-chips" class="chips" data-testid="category-chips"></div>
+      <p id="catalog-count" class="muted catalog-count" data-testid="catalog-count"></p>
+      <div id="catalog-status" class="catalog-status" data-testid="catalog-status"></div>
+      <div id="catalog-error" class="error-banner hidden" role="alert" data-testid="catalog-error">
+        <span>Could not load the catalog.</span>
+        <button id="catalog-retry" data-testid="catalog-retry">Retry</button>
+      </div>
+      <div id="product-grid" class="product-grid" data-testid="product-grid"></div>
+      <div id="catalog-empty" class="empty-state hidden" data-testid="catalog-no-matches">
+        <p>No products match your filters.</p>
+        <button id="catalog-clear" data-testid="catalog-clear-filters" type="button">Clear filters</button>
+      </div>
+      <section id="recently-viewed" class="recent-section hidden" data-testid="recently-viewed">
+        <h2>Recently viewed</h2>
+        <div id="recent-grid" class="recent-grid" data-testid="recent-grid"></div>
+      </section>
+      <section class="faq" data-testid="faq-section">
+        <h2>FAQ</h2>
+        <div class="accordion" id="faq-accordion"></div>
+      </section>
+    </section>
+    <section id="view-cart" class="view hidden" data-testid="view-cart">
+      <h1>Your cart</h1>
+      <div id="cart-empty" class="empty-state hidden" data-testid="cart-empty">Your cart is empty.</div>
+      <table id="cart-table" class="cart-table hidden" data-testid="cart-table">
+        <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Line total</th><th></th></tr></thead>
+        <tbody id="cart-lines"></tbody>
+      </table>
+      <div id="cart-summary" class="cart-summary hidden">
+        <div class="promo-row">
+          <label for="promo-input">Promo code</label>
+          <input id="promo-input" data-testid="promo-input" type="text" placeholder="TESTSIGHT10" autocomplete="off">
+          <button id="promo-apply" data-testid="promo-apply">Apply</button>
+        </div>
+        <div id="promo-error" class="field-error hidden" data-testid="promo-error"></div>
+        <div id="promo-applied" class="promo-applied hidden" data-testid="promo-applied">TESTSIGHT10 applied: 10% off</div>
+        <div class="shipping-row">
+          <label for="shipping-method">Shipping</label>
+          <select id="shipping-method" data-testid="shipping-method">
+            <option value="standard">Standard (free)</option>
+            <option value="express">Express ($12.50)</option>
+          </select>
+        </div>
+        <dl class="totals">
+          <div><dt>Subtotal</dt><dd data-testid="cart-subtotal" id="cart-subtotal">$0.00</dd></div>
+          <div><dt>Discount</dt><dd data-testid="cart-discount" id="cart-discount">$0.00</dd></div>
+          <div><dt>Shipping</dt><dd data-testid="cart-shipping" id="cart-shipping">$0.00</dd></div>
+          <div class="grand"><dt>Total</dt><dd data-testid="cart-total" id="cart-total">$0.00</dd></div>
+        </dl>
+        <a class="button primary" href="#/checkout" data-testid="go-checkout">Checkout</a>
+      </div>
+    </section>
+    <section id="view-checkout" class="view hidden" data-testid="view-checkout">
+      <h1>Checkout</h1>
+      <div class="checkout-layout">
+      <form id="checkout-form" novalidate data-testid="checkout-form">
+        <div class="field">
+          <label for="f-name">Full name</label>
+          <input id="f-name" name="name" data-testid="field-name" required>
+          <div class="field-error hidden" data-testid="error-name"></div>
+        </div>
+        <div class="field">
+          <label for="f-email">Email</label>
+          <input id="f-email" name="email" type="email" data-testid="field-email" required>
+          <div class="field-error hidden" data-testid="error-email"></div>
+        </div>
+        <div class="field">
+          <label for="f-address">Address</label>
+          <input id="f-address" name="address" data-testid="field-address" required>
+          <div class="field-error hidden" data-testid="error-address"></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-country">Country</label>
+            <select id="f-country" name="country" data-testid="field-country" required>
+              <option value="">Select a country</option>
+            </select>
+            <div class="field-error hidden" data-testid="error-country"></div>
+          </div>
+          <div class="field">
+            <label for="f-state">State / Region</label>
+            <select id="f-state" name="state" data-testid="field-state" required disabled>
+              <option value="">Select a country first</option>
+            </select>
+            <div class="field-error hidden" data-testid="error-state"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-card">Card number <span id="card-brand" class="card-brand hidden" data-testid="card-brand"></span></label>
+          <input id="f-card" name="card" inputmode="numeric" autocomplete="off" data-testid="field-card" placeholder="4242 4242 4242 4242" required>
+          <div class="field-error hidden" data-testid="error-card"></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-expiry">Expiry (MM/YY)</label>
+            <input id="f-expiry" name="expiry" placeholder="12/30" data-testid="field-expiry" required>
+            <div class="field-error hidden" data-testid="error-expiry"></div>
+          </div>
+          <div class="field">
+            <label for="f-cvc">CVC</label>
+            <input id="f-cvc" name="cvc" inputmode="numeric" autocomplete="off" data-testid="field-cvc" required>
+            <div class="field-error hidden" data-testid="error-cvc"></div>
+          </div>
+        </div>
+        <div class="field checkbox-field">
+          <label><input type="checkbox" id="f-giftwrap" data-testid="field-giftwrap"> Gift wrap</label>
+        </div>
+        <div class="field hidden" id="gift-message-wrap">
+          <label for="f-giftmessage">Gift message</label>
+          <textarea id="f-giftmessage" data-testid="field-giftmessage" rows="2"></textarea>
+        </div>
+        <button type="submit" class="button primary" data-testid="place-order">Place order</button>
+      </form>
+      <aside id="checkout-summary" class="checkout-summary" data-testid="checkout-summary">
+        <h2>Order summary</h2>
+        <div id="checkout-summary-lines" class="summary-lines" data-testid="checkout-summary-lines"></div>
+        <dl class="totals">
+          <div><dt>Subtotal</dt><dd data-testid="summary-subtotal" id="summary-subtotal">$0.00</dd></div>
+          <div><dt>Discount</dt><dd data-testid="summary-discount" id="summary-discount">$0.00</dd></div>
+          <div><dt>Shipping</dt><dd data-testid="summary-shipping" id="summary-shipping">$0.00</dd></div>
+          <div id="summary-gift-row" class="hidden"><dt>Gift wrap</dt><dd data-testid="summary-gift" id="summary-gift">$4.99</dd></div>
+          <div class="grand"><dt>Total</dt><dd data-testid="summary-total" id="summary-total">$0.00</dd></div>
+        </dl>
+      </aside>
+      </div>
+      <div id="order-confirmation" class="order-confirmation hidden" data-testid="order-confirmation">
+        <h2>Thank you!</h2>
+        <p>Your order number is <strong id="order-number" data-testid="order-number"></strong>.</p>
+        <p id="order-summary-line" class="order-summary-line" data-testid="order-summary-line"></p>
+        <a class="button" href="#/catalog" data-testid="back-to-catalog">Back to catalog</a>
+      </div>
+    </section>
+    <section id="view-account" class="view hidden" data-testid="view-account">
+      <h1>Account</h1>
+      <div id="account-signed-out" data-testid="account-signed-out">
+        <p>You are not signed in.</p>
+        <button class="button primary" id="open-login" data-testid="open-login">Sign in</button>
+      </div>
+      <div id="account-signed-in" class="hidden" data-testid="account-signed-in">
+        <p>Signed in as <strong>demo</strong>.</p>
+        <button class="button" id="logout-btn" data-testid="logout-btn">Log out</button>
+      </div>
+      <div class="account-grid">
+        <section class="account-card" data-testid="account-wishlist">
+          <h2>Wishlist</h2>
+          <p id="wishlist-empty" class="muted" data-testid="wishlist-empty">Nothing saved yet. Tap the heart on a product to save it.</p>
+          <div id="wishlist-list" class="wishlist-list" data-testid="wishlist-list"></div>
+        </section>
+        <section class="account-card" data-testid="account-orders">
+          <h2>Orders</h2>
+          <p id="order-history-empty" class="muted" data-testid="order-history-empty">No orders placed yet.</p>
+          <div id="order-history" class="order-history" data-testid="order-history"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">Testsight Demo Shop — client-side demo, no real orders.</footer>
+  <div id="modal-root" class="modal-root hidden" data-testid="modal-root" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-testid="modal-backdrop"></div>
+    <div class="modal" role="document">
+      <button class="modal-close" id="modal-close" data-testid="modal-close" aria-label="Close">&times;</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+  <div id="toast-root" class="toast-root" data-testid="toast-root" aria-live="polite"></div>
+  <script src="/app.js?v=f9fba6ca79"></script>
+</body>
+</html>

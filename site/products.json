@@ -1,0 +1,80 @@
+[
+  {
+    "id": "sku-001",
+    "name": "Mechanical Keyboard",
+    "price": 89.99,
+    "category": "Keyboards",
+    "rating": 4.8,
+    "reviews": 124,
+    "stock": 14,
+    "image": "/product-keyboard.svg?v=08e86a0284",
+    "tagline": "Hot-swappable 75% layout with tactile switches",
+    "description": "A compact 75% mechanical keyboard with hot-swappable tactile switches, PBT keycaps and a detachable USB-C cable.",
+    "specs": ["75% layout, 82 keys", "Hot-swap tactile switches", "PBT double-shot keycaps", "Detachable USB-C cable"]
+  },
+  {
+    "id": "sku-002",
+    "name": "Wireless Mouse",
+    "price": 34.5,
+    "category": "Mice",
+    "rating": 4.6,
+    "reviews": 89,
+    "stock": 32,
+    "image": "/product-mouse.svg?v=c4f3740be9",
+    "tagline": "Lightweight wireless mouse with silent clicks",
+    "description": "An ergonomic wireless mouse with a 12-month battery, silent switches and a precision 4000 DPI sensor.",
+    "specs": ["2.4 GHz wireless + Bluetooth", "4000 DPI optical sensor", "Silent click switches", "Up to 12 months on one AA battery"]
+  },
+  {
+    "id": "sku-003",
+    "name": "USB-C Hub 7-in-1",
+    "price": 45.25,
+    "category": "Accessories",
+    "rating": 4.5,
+    "reviews": 67,
+    "stock": 3,
+    "image": "/product-hub.svg?v=89e3b51988",
+    "tagline": "HDMI, Ethernet, SD and four USB ports over one cable",
+    "description": "Expand one USB-C port into seven: HDMI 4K, Gigabit Ethernet, SD and microSD readers and three USB ports.",
+    "specs": ["HDMI up to 4K 30 Hz", "Gigabit Ethernet", "SD + microSD readers", "100 W pass-through charging"]
+  },
+  {
+    "id": "sku-004",
+    "name": "27-inch Monitor",
+    "price": 329.0,
+    "category": "Displays",
+    "rating": 4.9,
+    "reviews": 41,
+    "stock": 8,
+    "image": "/product-monitor.svg?v=766d014ab3",
+    "tagline": "27-inch QHD display with USB-C power delivery",
+    "description": "A 27-inch QHD monitor with a thin bezel, 75 Hz refresh rate and a single USB-C cable for video and 65 W charging.",
+    "specs": ["2560 x 1440 QHD", "75 Hz refresh rate", "USB-C with 65 W power delivery", "Tilt and height adjustable stand"]
+  },
+  {
+    "id": "sku-005",
+    "name": "Laptop Stand",
+    "price": 59.99,
+    "category": "Accessories",
+    "rating": 4.7,
+    "reviews": 58,
+    "stock": 21,
+    "image": "/product-stand.svg?v=6fb7f27b85",
+    "tagline": "Aluminium stand that raises your laptop to eye level",
+    "description": "An aluminium laptop stand with six height positions and silicone pads to keep your desk cool and your posture upright.",
+    "specs": ["Fits 11 to 17 inch laptops", "Six height positions", "Anodised aluminium body", "Ventilated open back"]
+  },
+  {
+    "id": "sku-006",
+    "name": "Noise-cancelling Headphones",
+    "price": 149.99,
+    "category": "Audio",
+    "rating": 4.8,
+    "reviews": 203,
+    "stock": 12,
+    "image": "/product-headphones.svg?v=e5660d5845",
+    "tagline": "Over-ear ANC headphones with 30-hour battery",
+    "description": "Over-ear headphones with active noise cancelling, a transparency mode and 30 hours of playback on a charge.",
+    "specs": ["Active noise cancelling", "30-hour battery life", "Bluetooth 5.3 multipoint", "Memory foam ear cushions"]
+  }
+]

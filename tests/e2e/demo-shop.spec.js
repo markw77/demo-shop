@@ -14,7 +14,7 @@ test('catalog loads with six products', async ({ page }) => {
   await page.goto(BASE_URL + '/#/catalog');
   const grid = page.locator('[data-testid="product-grid"]');
   await expect(grid.locator('.product-card')).toHaveCount(6);
-  await expect(page.locator('[data-testid="product-sku-001"] .price')).toHaveText('$89.99');
+  await expect(page.locator('[data-testid="product-sku-001"] .price')).toHaveText('$99.99');
 });
 
 test('add to cart updates badge and cart line', async ({ page }) => {
@@ -23,7 +23,7 @@ test('add to cart updates badge and cart line', async ({ page }) => {
   await expect(page.locator('[data-testid="cart-count"]')).toHaveText('1');
   await page.goto(BASE_URL + '/#/cart');
   await expect(page.locator('[data-testid="cart-line-sku-001"]')).toBeVisible();
-  await expect(page.locator('[data-testid="cart-subtotal"]')).toHaveText('$89.99');
+  await expect(page.locator('[data-testid="cart-subtotal"]')).toHaveText('$99.99');
 });
 
 test('quantity increment and decrement and remove', async ({ page }) => {
@@ -47,9 +47,9 @@ test('promo code applies 10% discount', async ({ page }) => {
   await page.locator('[data-testid="promo-input"]').fill('TESTSIGHT10');
   await page.locator('[data-testid="promo-apply"]').click();
   await expect(page.locator('[data-testid="promo-applied"]')).toBeVisible();
-  await expect(page.locator('[data-testid="cart-subtotal"]')).toHaveText('$89.99');
-  await expect(page.locator('[data-testid="cart-discount"]')).toHaveText('-$9.00');
-  await expect(page.locator('[data-testid="cart-total"]')).toHaveText('$80.99');
+  await expect(page.locator('[data-testid="cart-subtotal"]')).toHaveText('$99.99');
+  await expect(page.locator('[data-testid="cart-discount"]')).toHaveText('-$10.00');
+  await expect(page.locator('[data-testid="cart-total"]')).toHaveText('$89.99');
 });
 
 test('invalid promo code shows error', async ({ page }) => {

@@ -8,4 +8,4 @@ resources:
 
 images:
   - name: ghcr.io/markw77/demo-shop
-    newTag: de1f77b54d15
+    newTag: c5634f1a41e2
